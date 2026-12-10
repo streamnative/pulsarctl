@@ -17,7 +17,10 @@
 
 package cmdutils
 
-import "fmt"
+import (
+	"fmt"
+	"runtime"
+)
 
 // Version information.
 var (
@@ -34,5 +37,9 @@ func PrintVersionInfo() {
 	fmt.Printf("Git Commit Hash: %s\n", GitHash)
 	fmt.Printf("Git Branch: %s\n", GitBranch)
 	fmt.Printf("UTC Build Time: %s\n", BuildTS)
-	fmt.Printf("Go Version: %s\n", GoVersion)
+	goVersion := GoVersion
+	if goVersion == "None" {
+		goVersion = runtime.Version()
+	}
+	fmt.Printf("Go Version: %s\n", goVersion)
 }
