@@ -1,24 +1,24 @@
-name: Pulsarctl
+name: Pulsarctl style and build
+
 on:
   pull_request:
-    branches:
-      - '*'
-    path-ignores:
-      - 'docs/**'
-      - 'README.md'
-      - 'CONTRIBUTING.md'
+
+permissions:
+  contents: read
+
 jobs:
   style-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Set up Go 1.26.10
-        uses: actions/setup-go@v5
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          go-version: 1.26.10
-        id: go
-      - name: Check out code into the Go module directory
-        uses: actions/checkout@v2
-      - name: golangci-lint
-        run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.7.2 run --timeout=10m -v
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Lint
+        run: go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.7.2 run --timeout=10m
       - name: Build
         run: go build .
