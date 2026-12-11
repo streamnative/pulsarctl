@@ -55,7 +55,11 @@ function build_doc() {
   mv pulsarctl-site-${version}.tar.gz ${ASSETS_DIR}
 }
 
-build amd64 linux ${version}
+if [[ "${PULSARCTL_ARTIFACTS_ONLY:-false}" == true ]]; then
+    build amd64 linux
+else
+    build amd64 linux "${version}"
+fi
 build 386 linux
 build arm64 linux
 build amd64 darwin
