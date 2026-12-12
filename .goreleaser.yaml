@@ -1,0 +1,74 @@
+#
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+#
+
+# Release build for pulsarctl. Produces the same archives the release has always shipped:
+#   pulsarctl-<arch>-<os>.tar.gz, each holding pulsarctl-<arch>-<os>/{pulsarctl[.exe],plugins/}
+#   pulsarctl-site-<version>.tar.gz, the generated command reference site
+# plus a checksums file. Other images download these archives by name, so the names must not change.
+version: 2
+project_name: pulsarctl
+
+before:
+  hooks:
+    - ./scripts/build-site.sh
+
+builds:
+  - id: pulsarctl
+    main: .
+    binary: pulsarctl
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64, "386"]
+    ignore:
+      - goos: darwin
+        goarch: "386"
+      - goos: windows
+        goarch: arm64
+    ldflags:
+      - -X "github.com/streamnative/pulsarctl/pkg/cmdutils.ReleaseVersion={{ .Version }}"
+      - -X "github.com/streamnative/pulsarctl/pkg/cmdutils.BuildTS={{ .Date }}"
+      - -X "github.com/streamnative/pulsarctl/pkg/cmdutils.GitHash={{ .FullCommit }}"
+      - -X "github.com/streamnative/pulsarctl/pkg/cmdutils.GitBranch={{ .Branch }}"
+
+archives:
+  - id: pulsarctl
+    ids: [pulsarctl]
+    formats: [tar.gz]
+    name_template: "pulsarctl-{{ .Arch }}-{{ .Os }}"
+    wrap_in_directory: true
+    files:
+      - src: plugins/*
+  - id: site
+    meta: true
+    formats: [tar.gz]
+    name_template: "pulsarctl-site-{{ .Version }}"
+    files:
+      - src: site/gen-pulsarctldocs/generators/build/*
+        dst: .
+
+checksum:
+  name_template: "pulsarctl_{{ .Version }}_checksums.txt"
+  algorithm: sha256
+
+changelog:
+  disable: true
+
+release:
+  disable: true
