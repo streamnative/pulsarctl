@@ -1,35 +1,30 @@
-name: Pulsarctl
+name: Pulsarctl release build checks
 
 on:
   pull_request:
-    branches:
-      - '*'
-    path-ignores:
-      - 'docs/**'
-      - 'README.md'
-      - 'CONTRIBUTING.md'
+
+permissions:
+  contents: read
 
 jobs:
   release-check:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        go-version: [ 1.26.12 ]
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          go-version: ${{ matrix.go-version }}
-        id: go
-
-      - name: build
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Cross-build without publishing
         run: |
-          version=`cat VERSION`
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o pulsarctl-amd64-linux -ldflags "-X github.com/streamnative/pulsarctl/pkg/pulsar.ReleaseVersion=Pulsarctl-Go-$version" .
-          CGO_ENABLED=0 GOOS=linux GOARCH=386 go build -o pulsarctl-386-linux -ldflags "-X github.com/streamnative/pulsarctl/pkg/pulsar.ReleaseVersion=Pulsarctl-Go-$version" .
-          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -o pulsarctl-amd64-darwin -ldflags "-X github.com/streamnative/pulsarctl/pkg/pulsar.ReleaseVersion=Pulsarctl-Go-$version" .
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o  pulsarctl-amd64-windows.exe -ldflags "-X github.com/streamnative/pulsarctl/pkg/pulsar.ReleaseVersion=Pulsarctl-Go-$version" .
-          CGO_ENABLED=0 GOOS=windows GOARCH=386 go build -o  pulsarctl-386-windows.exe -ldflags "-X github.com/streamnative/pulsarctl/pkg/pulsar.ReleaseVersion=Pulsarctl-Go-$version" .
-      - name: build-site
-        run: |
-          make cli
+          version=$(< VERSION)
+          for target in linux/amd64 linux/386 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/386; do
+            CGO_ENABLED=0 GOOS=${target%/*} GOARCH=${target#*/} go build \
+              -o "$RUNNER_TEMP/pulsarctl-${target%/*}-${target#*/}" \
+              -ldflags "-X github.com/streamnative/pulsarctl/pkg/cmdutils.ReleaseVersion=$version" .
+          done
+      - name: Build CLI documentation
+        run: make cli
