@@ -91,7 +91,7 @@ func (bc *BaseContainer) ExposedPorts(ports []string) *BaseContainer {
 
 // WaitForPort waits for the container ports exposed.
 func (bc *BaseContainer) WaitForPort(port string) *BaseContainer {
-	bc.containerRequest.WaitingFor = wait.ForListeningPort(nat.Port(port))
+	bc.containerRequest.WaitingFor = wait.ForListeningPort(port)
 	return bc
 }
 
@@ -140,5 +140,9 @@ func (bc *BaseContainer) GetContainerID() string {
 
 // MappedPort gets the outside port.
 func (bc *BaseContainer) MappedPort(ctx context.Context, port string) (nat.Port, error) {
-	return bc.container.MappedPort(ctx, nat.Port(port))
+	mapped, err := bc.container.MappedPort(ctx, port)
+	if err != nil {
+		return "", err
+	}
+	return nat.Port(mapped.String()), nil
 }
